@@ -17,13 +17,6 @@ SETTINGS = Settings(
 )
 
 
-class RecordingClient:
-    """Stands in for ollama.Client and keeps the arguments it was built with."""
-
-    def __init__(self, **kwargs):
-        self.kwargs = kwargs
-
-
 @pytest.fixture
 def llm():
     # Building a real client opens no connection: nothing is sent until the first call.
@@ -32,8 +25,17 @@ def llm():
 
 @pytest.fixture
 def client_arguments(monkeypatch):
-    monkeypatch.setattr(bootstrap.ollama, "Client", RecordingClient)
-    return build_llm(SETTINGS).client.kwargs
+    arguments = {}
+    real_client = ollama.Client
+
+    # Capture the constructor arguments while returning the real, offline client.
+    def recording_client(**kwargs):
+        arguments.update(kwargs)
+        return real_client(**kwargs)
+
+    monkeypatch.setattr(bootstrap.ollama, "Client", recording_client)
+    build_llm(SETTINGS)
+    return arguments
 
 
 def test_build_llm_returns_the_ollama_adapter(llm):

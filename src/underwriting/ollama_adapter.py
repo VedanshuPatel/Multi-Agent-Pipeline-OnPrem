@@ -36,7 +36,7 @@ class OllamaAdapter:
     def __call__(
         self, *, instructions: str, prompt: str, schema: type[pydantic.BaseModel]
     ) -> LLMResponse:
-        options = {"num_predict": self.max_output_tokens}
+        options: dict[str, int | float] = {"num_predict": self.max_output_tokens}
         if self.temperature is not None:  # unset means the model's default
             options["temperature"] = self.temperature
         try:
