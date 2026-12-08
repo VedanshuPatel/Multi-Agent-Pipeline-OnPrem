@@ -56,9 +56,9 @@ def _answering(content=None, **fields):
     return FakeOllama(httpx.Response(200, json={k: v for k, v in reply.items() if v is not None}))
 
 
-def _ask(server, **options):
+def _ask(server, model=MODEL, **options):
     client = ollama.Client(host="http://localhost:11434", transport=httpx.MockTransport(server))
-    adapter = OllamaAdapter(client, MODEL, **options)
+    adapter = OllamaAdapter(client, model, **options)
     return adapter(instructions="Score the risk.", prompt='{"case": 1}', schema=RiskAssessment)
 
 
@@ -69,6 +69,22 @@ def test_ollama_adapter_posts_to_the_chat_endpoint():
     _ask(server)
 
     assert (server.requests[-1].method, server.requests[-1].url.path) == ("POST", "/api/chat")
+
+
+def test_ollama_adapter_enables_gemma_thinking():
+    server = _answering()
+
+    _ask(server, model="gemma4:e4b")
+
+    assert server.body["think"] is True
+
+
+def test_ollama_adapter_preserves_other_models_thinking_default():
+    server = _answering()
+
+    _ask(server)
+
+    assert "think" not in server.body
 
 
 def test_ollama_adapter_calls_the_configured_model():

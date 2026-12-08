@@ -108,11 +108,18 @@ def test_main_missing_input_returns_1(fake_llm, tmp_path, capsys):
     assert "nope.json" in capsys.readouterr().err
 
 
-def test_main_without_a_model_returns_1_naming_the_variable(tmp_path, capsys):
-    status = main([str(CASE_FILE), str(tmp_path / "out.json")], environ={})
+def test_main_without_a_model_builds_gemma(tmp_path, monkeypatch, fake_llm):
+    models = []
 
-    assert status == 1
-    assert "OLLAMA_MODEL" in capsys.readouterr().err
+    # Capture the configured model and keep scoring offline.
+    def build(settings):
+        models.append(settings.ollama_model)
+        return fake_llm(ASSESSMENT)
+
+    monkeypatch.setattr("underwriting.cli.build_llm", build)
+    main([str(CASE_FILE), str(tmp_path / "out.json")], environ={})
+
+    assert models == ["gemma4:e4b"]
 
 
 def test_main_without_both_arguments_exits_with_usage_error():
