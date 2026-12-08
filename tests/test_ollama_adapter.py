@@ -119,7 +119,7 @@ def test_ollama_adapter_sends_temperature_when_set():
 
     _ask(server, temperature=0.0)
 
-    assert server.body["options"] == {"num_predict": 1000, "temperature": 0.0}
+    assert server.body["options"] == {"num_predict": 16384, "temperature": 0.0}
 
 
 # ---------- the answer ----------

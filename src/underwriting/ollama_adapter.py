@@ -25,7 +25,7 @@ class OllamaAdapter:
         client: ollama.Client,
         model: str,
         *,
-        max_output_tokens: int = 1000,
+        max_output_tokens: int = 16384,
         temperature: float | None = None,
     ) -> None:
         self.client = client

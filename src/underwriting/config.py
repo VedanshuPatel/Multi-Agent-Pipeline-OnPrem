@@ -23,11 +23,11 @@ class Settings(pydantic.BaseModel):
     ollama_model: str
     # The Ollama server. A container reaches the host's at http://host.docker.internal:11434.
     ollama_host: str = "http://localhost:11434"
-    max_output_tokens: int = pydantic.Field(default=1000, gt=0)
+    max_output_tokens: int = pydantic.Field(default=16384, gt=0)
     # Unset means the model's default.
     temperature: float | None = pydantic.Field(default=None, ge=0, le=1)
     # Longer than for a hosted API: a local model loads on its first call and runs slower.
-    llm_request_timeout_s: float = pydantic.Field(default=120.0, gt=0)
+    llm_request_timeout_s: float = pydantic.Field(default=180.0, gt=0)
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str]) -> Self:

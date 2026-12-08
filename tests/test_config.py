@@ -29,9 +29,9 @@ def test_settings_defaults():
     settings = Settings.from_env({"OLLAMA_MODEL": MODEL})
 
     assert (settings.max_output_tokens, settings.temperature, settings.llm_request_timeout_s) == (
-        1000,
+        16384,
         None,
-        120.0,
+        180.0,
     )
 
 
