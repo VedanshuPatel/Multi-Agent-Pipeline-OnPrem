@@ -3,42 +3,41 @@ import pytest
 
 from underwriting.config import Settings
 
-MODEL_ID = "us.anthropic.claude-sonnet-test-v1:0"
-FALLBACK_MODEL_ID = "us.openai.gpt-test-v1:0"
+MODEL = "local-model:8b"
 
 
-def test_settings_require_the_bedrock_model_id():
-    with pytest.raises(ValueError, match="BEDROCK_MODEL_ID"):
+def test_settings_require_the_ollama_model():
+    with pytest.raises(ValueError, match="OLLAMA_MODEL"):
         Settings.from_env({})
 
 
-def test_settings_read_the_bedrock_model_id():
-    assert Settings.from_env({"BEDROCK_MODEL_ID": MODEL_ID}).bedrock_model_id == MODEL_ID
+def test_settings_read_the_ollama_model():
+    assert Settings.from_env({"OLLAMA_MODEL": MODEL}).ollama_model == MODEL
 
 
-def test_settings_fallback_model_is_optional():
-    assert Settings.from_env({"BEDROCK_MODEL_ID": MODEL_ID}).fallback_model_id is None
+def test_settings_ollama_host_defaults_to_this_machine():
+    assert Settings.from_env({"OLLAMA_MODEL": MODEL}).ollama_host == "http://localhost:11434"
 
 
-def test_settings_read_the_fallback_model_id():
-    environ = {"BEDROCK_MODEL_ID": MODEL_ID, "FALLBACK_MODEL_ID": FALLBACK_MODEL_ID}
+def test_settings_read_the_ollama_host():
+    environ = {"OLLAMA_MODEL": MODEL, "OLLAMA_HOST": "http://host.docker.internal:11434"}
 
-    assert Settings.from_env(environ).fallback_model_id == FALLBACK_MODEL_ID
+    assert Settings.from_env(environ).ollama_host == "http://host.docker.internal:11434"
 
 
 def test_settings_defaults():
-    settings = Settings.from_env({"BEDROCK_MODEL_ID": MODEL_ID})
+    settings = Settings.from_env({"OLLAMA_MODEL": MODEL})
 
     assert (settings.max_output_tokens, settings.temperature, settings.llm_request_timeout_s) == (
         1000,
         None,
-        60.0,
+        120.0,
     )
 
 
 def test_settings_read_every_value_from_its_upper_case_variable():
     environ = {
-        "BEDROCK_MODEL_ID": MODEL_ID,
+        "OLLAMA_MODEL": MODEL,
         "MAX_OUTPUT_TOKENS": "500",
         "TEMPERATURE": "0",
         "LLM_REQUEST_TIMEOUT_S": "30",
@@ -54,9 +53,9 @@ def test_settings_read_every_value_from_its_upper_case_variable():
 
 
 def test_settings_empty_value_counts_as_unset():
-    settings = Settings.from_env({"BEDROCK_MODEL_ID": MODEL_ID, "TEMPERATURE": ""})
+    settings = Settings.from_env({"OLLAMA_MODEL": MODEL, "TEMPERATURE": "", "OLLAMA_HOST": ""})
 
-    assert settings.temperature is None
+    assert (settings.temperature, settings.ollama_host) == (None, "http://localhost:11434")
 
 
 @pytest.mark.parametrize(
@@ -66,11 +65,11 @@ def test_settings_reject_out_of_range_values(variable):
     name, value = variable
 
     with pytest.raises(pydantic.ValidationError):
-        Settings.from_env({"BEDROCK_MODEL_ID": MODEL_ID, name: value})
+        Settings.from_env({"OLLAMA_MODEL": MODEL, name: value})
 
 
 def test_settings_are_read_only():
-    settings = Settings.from_env({"BEDROCK_MODEL_ID": MODEL_ID})
+    settings = Settings.from_env({"OLLAMA_MODEL": MODEL})
 
     with pytest.raises(pydantic.ValidationError):
-        settings.bedrock_model_id = "another-model"
+        settings.ollama_model = "another-model"

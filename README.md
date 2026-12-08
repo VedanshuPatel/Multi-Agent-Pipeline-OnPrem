@@ -1,60 +1,64 @@
-# Risk scoring agent on Amazon Bedrock
+# Risk scoring agent on a local Ollama model
 
-This repo runs one agent from the Week 8 multi-agent underwriting pipeline, the **risk scoring agent**. Its model is Claude Sonnet on **Amazon Bedrock**, with an **OpenAI model on Bedrock as the fallback**.
+This repo runs one agent from the Week 8 multi-agent underwriting pipeline, the **risk scoring agent**, on a model served by **Ollama on this machine**. It is the on-prem version of the AWS repo, which runs the same agent on Amazon Bedrock.
 
 The agent reads a case (what the intake and enrichment agents produced), scores the applicant's risk of future claims from 0 to 100, and writes the result.
 
 ```
 data/cases/APP-100x.json  ──►  risk_scoring_agent(intake, enrichment, llm)  ──►  {risk_score, risk_level,
   {case_id, intake,             │                                                 risk_factors, rationale,
-   enrichment}                  └─ llm = FallbackLLM(                             model, fallback_error,
-                                           BedrockAdapter(Sonnet),                usage, latency_ms}
-                                           BedrockAdapter(OpenAI fallback))
+   enrichment}                  └─ llm = OllamaAdapter(local model)                model, usage, latency_ms}
 ```
 
 ## Adapter pattern
 
-The agent depends only on the `LLM` interface in [llm.py](src/underwriting/llm.py). [bedrock_adapter.py](src/underwriting/bedrock_adapter.py) is the only module that talks to Bedrock, and [bootstrap.py](src/underwriting/bootstrap.py) is the only place that picks it.
+The agent depends only on the `LLM` interface in [llm.py](src/underwriting/llm.py). [ollama_adapter.py](src/underwriting/ollama_adapter.py) is the only module that talks to Ollama, and [bootstrap.py](src/underwriting/bootstrap.py) is the only place that picks it.
 
-`FallbackLLM`, also in `llm.py`, is itself an `LLM`:
-- it asks the primary model;
-- if that fails with an `LLMError` (refused, throttled after boto3's retries, timed out, or a malformed answer), it asks the fallback once with the same request;
-- the result's `fallback_error` records why.
+Compared with the AWS version:
+- **The same:** the agent ([agents/risk_scoring.py](src/underwriting/agents/risk_scoring.py), unchanged from Week 8), its prompt and guardrails, the `LLM` interface, the command line and the cases.
+- **Different:**
+  - the adapter;
+  - the wiring;
+  - the settings;
+  - storage, which reads and writes local files only.
 
-Both models are on Bedrock, so the fallback needs no internet route and no API key.
+Structured output comes from Ollama's `format` option: the answer's JSON schema constrains what the model can generate, and pydantic then validates it.
 
-The on-prem version of this repo swaps in an Ollama adapter there. [agents/risk_scoring.py](src/underwriting/agents/risk_scoring.py) is unchanged from Week 8.
+Nothing leaves this machine. The model, the cases and the results are all local, and there is no API key.
+
+There is no fallback model. The likeliest failure, the Ollama server being down, would take a second local model down with it. The result's `fallback_error` is therefore always `null`.
 
 ## Layout
 
 | Path | What |
 |---|---|
 | `src/underwriting/agents/risk_scoring.py` | The agent: one LLM call, then code checks the score and sets the level |
-| `src/underwriting/bedrock_adapter.py` | Bedrock Converse with forced tool use for structured output; SDK errors become `LLMError` |
-| `src/underwriting/storage.py` | Read and write JSON at `s3://bucket/key` or a local path |
+| `src/underwriting/ollama_adapter.py` | Ollama's chat API with the answer's schema as `format`; client errors become `LLMError` |
+| `src/underwriting/storage.py` | Read and write JSON files |
 | `src/underwriting/cli.py` | `python -m underwriting <input> <output>` |
 | `data/cases/` | The three Week 8 test cases as the agent receives them. **APP-1003** is the shared test input |
 | `Dockerfile` | `python:3.15-slim`, non-root; runs `python -m underwriting` |
-| `.env.example` | Template for your git-ignored `.env`: profile, region, both model IDs. No keys |
+| `.env.example` | Template for your git-ignored `.env`: the model and the server. No keys |
 | `.github/workflows/ci.yml` | Runs `ruff` and `pytest` on every pull request and every push to `main` |
 
 ## Run locally
 
+Ollama must be running, either the app or `ollama serve`.
+
 ```bash
 python3.15 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/pytest && .venv/bin/ruff check .          # no test calls the network
+.venv/bin/pytest && .venv/bin/ruff check .          # no test calls a model or the network
 
-aws bedrock list-inference-profiles --query "inferenceProfileSummaries[].inferenceProfileId"   # the model IDs
-cp .env.example .env                  # then fill in the profile and the two model IDs
+ollama pull <model>:<tag>             # once; `ollama list` shows it and its digest
+cp .env.example .env                  # then set OLLAMA_MODEL to that model and tag
 set -a && source .env && set +a       # load it into this shell
 .venv/bin/python -m underwriting data/cases/APP-1003.json output/local/APP-1003.json
 ```
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `BEDROCK_MODEL_ID` | required | The primary Bedrock inference profile (or model) to call |
-| `FALLBACK_MODEL_ID` | unset (no fallback) | Asked once when the primary fails |
+| `OLLAMA_MODEL` | required | The model to call, with its tag |
+| `OLLAMA_HOST` | `http://localhost:11434` | The Ollama server |
 | `MAX_OUTPUT_TOKENS` | `1000` | Output token cap per call |
 | `TEMPERATURE` | unset (the model's default) | 0–1 |
-| `LLM_REQUEST_TIMEOUT_S` | `60` | Read timeout per Bedrock call. boto3 retries throttling and server errors (three attempts in all) before the fallback is asked |
-| `AWS_DEFAULT_REGION` | your profile's region | boto3 reads this one, not `AWS_REGION` |
+| `LLM_REQUEST_TIMEOUT_S` | `120` | How long to wait for one answer. A local model loads on its first call and runs slower than a hosted API |

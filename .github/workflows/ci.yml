@@ -1,5 +1,5 @@
-# Lint and test every pull request and every push to main. No test calls AWS, so CI needs no
-# credentials or secrets.
+# Lint and test every pull request and every push to main. No test calls a model or the
+# network, so CI needs no Ollama server and no secrets.
 name: CI
 
 on:

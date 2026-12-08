@@ -5,11 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "underwriting"
 version = "0.2.0"
-description = "Risk scoring agent for personal auto underwriting, on Amazon Bedrock"
+description = "Risk scoring agent for personal auto underwriting, on a local Ollama model"
 readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [
-    "boto3>=1.40,<2",
+    "httpx>=0.28,<1",
+    "ollama>=0.6.5,<0.7",
     "pydantic>=2.14,<3",
 ]
 

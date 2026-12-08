@@ -1,7 +1,7 @@
 """The LLM interface the agent depends on (the "port"), and a fallback between two of them.
 
 The agent only ever sees ``LLM``. A concrete provider plugs in through an adapter (see
-``bedrock_adapter.py``), wired in ``bootstrap.py``. Nothing here imports a provider SDK.
+``ollama_adapter.py``), wired in ``bootstrap.py``. Nothing here imports a provider SDK.
 """
 
 import dataclasses

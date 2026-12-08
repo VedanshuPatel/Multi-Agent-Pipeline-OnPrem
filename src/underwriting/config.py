@@ -4,9 +4,8 @@ Each setting is read from the environment variable of the same name in upper cas
 ``max_output_tokens`` from MAX_OUTPUT_TOKENS. Empty values count as unset. Set them in ``.env``
 (see ``.env.example``) and load it into the shell.
 
-The AWS region and credentials are not settings: boto3 reads them itself (AWS_DEFAULT_REGION and
-your profile). The prompt and the risk bands are not settings either: they live in code, where
-changes go through review and tests.
+The prompt and the risk bands are not settings: they live in code, where changes go through
+review and tests.
 """
 
 from collections.abc import Mapping
@@ -20,15 +19,15 @@ class Settings(pydantic.BaseModel):
 
     model_config = pydantic.ConfigDict(frozen=True)
 
-    # The Bedrock model or inference profile, e.g. us.anthropic.claude-sonnet-...; required.
-    bedrock_model_id: str
-    # Asked once when the primary model fails, e.g. a us.openai... profile. Unset means no
-    # fallback.
-    fallback_model_id: str | None = None
+    # The Ollama model with its tag, e.g. qwen3:8b; required. `ollama list` shows what's pulled.
+    ollama_model: str
+    # The Ollama server. A container reaches the host's at http://host.docker.internal:11434.
+    ollama_host: str = "http://localhost:11434"
     max_output_tokens: int = pydantic.Field(default=1000, gt=0)
     # Unset means the model's default.
     temperature: float | None = pydantic.Field(default=None, ge=0, le=1)
-    llm_request_timeout_s: float = pydantic.Field(default=60.0, gt=0)
+    # Longer than for a hosted API: a local model loads on its first call and runs slower.
+    llm_request_timeout_s: float = pydantic.Field(default=120.0, gt=0)
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str]) -> Self:
