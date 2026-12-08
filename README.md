@@ -35,30 +35,47 @@ There is no fallback model. The likeliest failure, the Ollama server being down,
 | `src/underwriting/agents/risk_scoring.py` | The agent: one LLM call, then code checks the score and sets the level |
 | `src/underwriting/ollama_adapter.py` | Ollama's chat API with the answer's schema as `format`; client errors become `LLMError` |
 | `src/underwriting/storage.py` | Read and write JSON files |
-| `src/underwriting/cli.py` | `python -m underwriting <input> <output>` |
+| `src/underwriting/cli.py` | Container entry point that reads a case and writes the result |
 | `data/cases/` | The three Week 8 test cases as the agent receives them. **APP-1003** is the shared test input |
-| `Dockerfile` | `python:3.15-slim`, non-root; runs `python -m underwriting` |
+| `Dockerfile` | Builds the agent image with Python 3.15 and a non-root user |
 | `.env.example` | Template for your git-ignored `.env`: the model and the server. No keys |
 | `.github/workflows/ci.yml` | Runs `ruff` and `pytest` on every pull request and every push to `main` |
 
-## Run locally
+## Run with Docker
 
-Ollama must be running, either the app or `ollama serve`.
+Start Docker Desktop and Ollama on the host. Run these commands from the repository root
+in a macOS terminal. Docker supplies the Python runtime and dependencies. Ollama runs the model
+on the host.
+
+Download the model once and build the image. Rebuild the image after changing the agent or its prompt.
 
 ```bash
-python3.15 -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/pytest && .venv/bin/ruff check .          # no test calls a model or the network
-
-ollama pull <model>:<tag>             # once; `ollama list` shows it and its digest
-cp .env.example .env                  # then set OLLAMA_MODEL to that model and tag
-set -a && source .env && set +a       # load it into this shell
-.venv/bin/python -m underwriting data/cases/APP-1003.json output/local/APP-1003.json
+ollama pull qwen3.5:4b
+docker build -t underwriting-onprem .
 ```
+
+Score the shared test case:
+
+```bash
+mkdir -p output/local
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -e OLLAMA_HOST=http://host.docker.internal:11434 \
+  -e OLLAMA_MODEL=qwen3.5:4b \
+  -v "$PWD/data/cases:/cases:ro" \
+  -v "$PWD/output/local:/output" \
+  underwriting-onprem \
+  /cases/APP-1003.json /output/APP-1003.json
+```
+
+The container reaches Ollama through Docker Desktop's host address. It reads the case from
+the read-only input mount, prints the result, and saves it to
+`output/local/APP-1003.json` on the host.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `OLLAMA_MODEL` | required | The model to call, with its tag |
 | `OLLAMA_HOST` | `http://localhost:11434` | The Ollama server |
-| `MAX_OUTPUT_TOKENS` | `1000` | Output token cap per call |
+| `MAX_OUTPUT_TOKENS` | `16384` | Output token cap per call |
 | `TEMPERATURE` | unset (the model's default) | 0–1 |
-| `LLM_REQUEST_TIMEOUT_S` | `120` | How long to wait for one answer. A local model loads on its first call and runs slower than a hosted API |
+| `LLM_REQUEST_TIMEOUT_S` | `180` | How long to wait for one answer. A local model loads on its first call and runs slower than a hosted API |
