@@ -6,9 +6,8 @@ from underwriting.config import Settings
 MODEL = "local-model:8b"
 
 
-def test_settings_require_the_ollama_model():
-    with pytest.raises(ValueError, match="OLLAMA_MODEL"):
-        Settings.from_env({})
+def test_settings_default_to_gemma():
+    assert Settings.from_env({}).ollama_model == "gemma4:e4b"
 
 
 def test_settings_read_the_ollama_model():

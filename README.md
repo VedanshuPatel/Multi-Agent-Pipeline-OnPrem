@@ -50,7 +50,7 @@ on the host.
 Download the model once and build the image. Rebuild the image after changing the agent or its prompt.
 
 ```bash
-ollama pull qwen3.5:4b
+ollama pull gemma4:e4b
 docker build -t underwriting-onprem .
 ```
 
@@ -61,7 +61,7 @@ mkdir -p output/local
 docker run --rm \
   --user "$(id -u):$(id -g)" \
   -e OLLAMA_HOST=http://host.docker.internal:11434 \
-  -e OLLAMA_MODEL=qwen3.5:4b \
+  -e OLLAMA_MODEL=gemma4:e4b \
   -v "$PWD/data/cases:/cases:ro" \
   -v "$PWD/output/local:/output" \
   underwriting-onprem \
@@ -74,7 +74,7 @@ the read-only input mount, prints the result, and saves it to
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `OLLAMA_MODEL` | required | The model to call, with its tag |
+| `OLLAMA_MODEL` | `gemma4:e4b` | The model to call. The default Gemma model runs with thinking enabled |
 | `OLLAMA_HOST` | `http://localhost:11434` | The Ollama server |
 | `MAX_OUTPUT_TOKENS` | `16384` | Output token cap per call |
 | `TEMPERATURE` | unset (the model's default) | 0–1 |

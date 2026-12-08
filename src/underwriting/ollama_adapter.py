@@ -13,6 +13,7 @@ import httpx
 import ollama
 import pydantic
 
+from underwriting.config import DEFAULT_OLLAMA_MODEL
 from underwriting.errors import InvalidLLMResponse, LLMError
 from underwriting.llm import LLMResponse, Usage
 
@@ -42,6 +43,7 @@ class OllamaAdapter:
         try:
             response = self.client.chat(
                 model=self.model,
+                think=True if self.model == DEFAULT_OLLAMA_MODEL else None,
                 messages=[
                     {"role": "system", "content": instructions},
                     {"role": "user", "content": prompt},
