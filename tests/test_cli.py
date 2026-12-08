@@ -108,11 +108,11 @@ def test_main_missing_input_returns_1(fake_llm, tmp_path, capsys):
     assert "nope.json" in capsys.readouterr().err
 
 
-def test_main_without_a_model_id_returns_1_naming_the_variable(tmp_path, capsys):
+def test_main_without_a_model_returns_1_naming_the_variable(tmp_path, capsys):
     status = main([str(CASE_FILE), str(tmp_path / "out.json")], environ={})
 
     assert status == 1
-    assert "BEDROCK_MODEL_ID" in capsys.readouterr().err
+    assert "OLLAMA_MODEL" in capsys.readouterr().err
 
 
 def test_main_without_both_arguments_exits_with_usage_error():
