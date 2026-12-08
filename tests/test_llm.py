@@ -10,7 +10,7 @@ ASSESSMENT = RiskAssessment(
 REQUEST = {"instructions": "Score the risk.", "prompt": "{}", "schema": RiskAssessment}
 
 
-def _failing(message, error=LLMError):
+def _failing(message, error: type[Exception] = LLMError):
     def llm(**request):
         raise error(message)
 

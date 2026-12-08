@@ -1,6 +1,7 @@
 """Risk scoring agent: scores the applicant's risk of future claims from 0 to 100."""
 
 from underwriting import guardrails, prompts
+from underwriting.errors import InvalidLLMResponse
 from underwriting.llm import LLM
 from underwriting.models import RiskAssessment
 
@@ -15,5 +16,7 @@ def risk_scoring_agent(intake: dict, enrichment: dict, llm: LLM) -> dict:
         prompt=prompts.render({"intake": intake, "enrichment": enrichment}),
         schema=RiskAssessment,
     ).output
+    if not isinstance(assessment, RiskAssessment):
+        raise InvalidLLMResponse("expected a RiskAssessment from the LLM")
     guardrails.check_risk_score(assessment.risk_score)
     return assessment.model_dump() | {"risk_level": guardrails.risk_level(assessment.risk_score)}

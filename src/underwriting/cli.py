@@ -52,6 +52,8 @@ def score_case(case: Mapping, llm: LLM) -> dict:
     risk = risk_scoring_agent(case["intake"], case["enrichment"], recorder)
     latency_ms = round((time.perf_counter() - started) * 1000)
     response = recorder.response
+    if response is None:
+        raise RuntimeError("risk scoring completed without an LLM response")
     return {
         "case_id": case["case_id"],
         "risk": risk,
@@ -77,8 +79,9 @@ class _Recorder:
     def __call__(
         self, *, instructions: str, prompt: str, schema: type[pydantic.BaseModel]
     ) -> LLMResponse:
-        self.response = self._llm(instructions=instructions, prompt=prompt, schema=schema)
-        return self.response
+        response = self._llm(instructions=instructions, prompt=prompt, schema=schema)
+        self.response = response
+        return response
 
 
 def _parser() -> argparse.ArgumentParser:
