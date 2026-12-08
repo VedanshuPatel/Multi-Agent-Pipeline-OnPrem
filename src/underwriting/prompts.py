@@ -57,7 +57,7 @@ Use only supplied facts. If a criterion has no usable evidence, give it zero poi
 that evidence is missing; distinguish this from a documented clean history.
 
 Return exactly four risk_factors in rubric order. For each, give the criterion, points/maximum,
-and explain why the recorded facts justify the points you awarded. Calculate risk_score as the sum of
-the four awarded scores, with no baseline or extra adjustments. Use the rationale to summarize
+and explain why the recorded facts justify the points you awarded. Calculate risk_score as the sum
+of the four awarded scores, with no baseline or extra adjustments. Use the rationale to summarize
 the strongest evidence already cited in the four factors.""",
 )
