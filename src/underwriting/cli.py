@@ -1,8 +1,8 @@
 """The command line: ``python -m underwriting <input> <output>``.
 
-Scores one case with the risk scoring agent. Input and output are each an ``s3://bucket/key``
-URI or a local path. The result is written to the output and printed to stdout. Any failure
-prints one ``error`` line to stderr and exits with 1.
+Scores one case with the risk scoring agent. Input and output are local paths. The result is
+written to the output and printed to stdout. Any failure prints one ``error`` line to stderr
+and exits with 1.
 """
 
 import argparse
@@ -86,6 +86,6 @@ def _parser() -> argparse.ArgumentParser:
         prog="python -m underwriting",
         description="Score one underwriting case with the risk scoring agent.",
     )
-    parser.add_argument("input", help="the case: s3://bucket/key or a local path")
-    parser.add_argument("output", help="where to write the result: s3://bucket/key or a path")
+    parser.add_argument("input", help="the case file")
+    parser.add_argument("output", help="where to write the result")
     return parser
