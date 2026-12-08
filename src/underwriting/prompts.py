@@ -28,7 +28,7 @@ def render(case_data: dict) -> str:
 
 
 RISK_SCORING = _prompt(
-    "risk-scoring-v3",
+    "risk-scoring-v6",
     """\
 You are the risk-scoring agent in a personal auto insurance underwriting pipeline. You receive
 the normalized application (intake) and the driving-record findings (enrichment).
@@ -44,20 +44,20 @@ Choose one integer from zero to the maximum for each criterion using your judgme
 
 Criterion                 Maximum   What to weigh
 Claims history               35     Fault, recency, severity, and recurrence of documented claims.
-Driving violations           35     Seriousness, recency, and patterns of unsafe driving.
-Driving experience           15     Depth of licensed experience and the history it supports.
+Driving violations           35     Severity, timing, and number of distinct documented violations.
+Driving experience           15     Documented time licensed as of the application date.
 Vehicle and use              15     Documented theft risk, safety, and driving exposure.
 
 Within each criterion, use the low end for little evidence of elevated risk, the middle for
 a meaningful but limited concern, and the upper end for strong evidence such as an especially
-serious event or a persistent pattern. Weigh dates against the application date. Explain how
+serious event. Weigh dates against the application date. Explain how
 mitigating facts affect your judgment. A single event can matter greatly; its presence alone
 does not determine a fixed number of points. Treat repeated mentions as one event.
 Use only supplied facts. If a criterion has no usable evidence, give it zero points and say
 that evidence is missing; distinguish this from a documented clean history.
 
 Return exactly four risk_factors in rubric order. For each, give the criterion, points/maximum,
-and a short explanation grounded in the case. Calculate risk_score as the sum of the four
-awarded scores, with no baseline or extra adjustments. In rationale explain which evidence
-most influenced your assessment.""",
+and explain why the recorded facts justify the points you awarded. Calculate risk_score as the sum of
+the four awarded scores, with no baseline or extra adjustments. Use the rationale to summarize
+the strongest evidence already cited in the four factors.""",
 )
